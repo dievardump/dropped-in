@@ -16,105 +16,105 @@
 	class="track"
 	href={resolve('/(archive)/track/[track_id]', { track_id: String(track.id) })}
 	title={track.title}
-	aria-current={active ? 'page' : undefined}
+	aria-current={active ? 'true' : undefined}
 	data-active={active ? 'active' : undefined}
 >
-	<div class="track__image">
-		<img src={track.thumbnail_url} alt={track.title} />
-	</div>
-	<div class="track__body">
-		<span class="track__link">
-			<span class="track__title">{track.title}</span>
-		</span>
+	<span class="track__image">
+		{#if track.thumbnail_url}
+			<img src={track.thumbnail_url} alt="" loading="lazy" />
+		{/if}
+	</span>
+	<span class="track__body">
+		<span class="track__title">{track.title}</span>
 		<span class="track__infos">
-			<span class="track__played">
-				posted {track.count} time{(track.count ?? 0) > 1 ? 's' : ''}
-			</span>
-			<span class="track__index">
-				{index + 1}
-				<span class="track__index__total">/{total}</span>
-			</span>
+			<span>posted {track.count} time{(track.count ?? 0) > 1 ? 's' : ''}</span>
+			<span>{index + 1}/{total}</span>
 		</span>
-	</div>
+	</span>
 </a>
 
 <style>
 	.track {
 		display: flex;
-		position: relative;
-		font-size: 1.4rem;
-		line-height: 1.2em;
-		padding: 5px;
-		background-color: rgba(0, 0, 0, 0);
-		transition: background-color 0.4s;
+		align-items: center;
+		gap: 12px;
+		padding: 8px 12px;
+		color: #b3b3b3;
 		text-decoration: none;
+		transition: background-color 0.2s;
+	}
+
+	.track:hover {
+		background-color: rgba(255, 255, 255, 0.06);
 	}
 
 	.track[data-active] {
-		background-color: var(--gamma);
-		color: var(--alpha);
+		background-color: rgba(36, 159, 137, 0.2);
+		box-shadow: inset 3px 0 0 var(--green);
+	}
+
+	.track:focus-visible {
+		outline: 2px solid var(--white);
+		outline-offset: -2px;
 	}
 
 	.track__image {
-		flex: 0 0 auto;
-		width: 20%;
-		max-width: 120px;
+		flex: 0 0 112px;
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		border-radius: 6px;
+		background-color: rgba(255, 255, 255, 0.08);
 	}
 
 	img {
-		width: 100%;
-		height: auto;
 		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	.track__body {
-		display: flex;
-		flex-direction: column;
-		padding: 0 5px 0 10px;
-		position: relative;
 		flex: 1 1 0;
+		min-width: 0;
 	}
 
-	.track__link {
-		font-size: 1em;
-		line-height: 1.2em;
-		font-weight: 800;
-		transition: color 0.4s;
+	.track__title {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow-wrap: anywhere;
+		color: #f1f1f1;
+		font-size: 1.4rem;
+		font-weight: 600;
+		line-height: 1.35;
 	}
 
 	.track__infos {
-		position: absolute;
 		display: flex;
 		justify-content: space-between;
-		bottom: 0;
-		font-size: 0.7em;
-		line-height: 1.2em;
-		width: calc(100% - 15px);
-		color: var(--alpha);
+		gap: 8px;
+		margin-top: 4px;
+		font-size: 1.2rem;
+		line-height: 1.35;
 	}
 
-	.track:hover .track__link,
-	.track[data-active] .track__link,
-	.track[data-active] .track__infos {
-		color: var(--white);
-	}
-
-	.track__index__total {
-		font-size: 0.8em;
-		line-height: 1.2em;
-	}
-
-	@media (max-width: 600px) {
-		.track__link {
-			font-size: 2.8vw;
-			line-height: 1.1em;
+	@media (max-width: 840px) {
+		.track {
+			padding: 6px 10px;
 		}
 	}
 
 	@media (max-width: 420px) {
-		.track__link {
-			font-size: 1.3rem;
-			line-height: 1.1em;
+		.track__image {
+			flex-basis: 96px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.track {
+			transition: none;
 		}
 	}
 </style>

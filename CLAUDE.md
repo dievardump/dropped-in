@@ -5,7 +5,7 @@ Public repository: never commit real data, secrets, server details or the owner'
 - Code runs only in containers: `bin/npm` (network), `bin/run` (no network, database available).
 - Before a commit: `bin/run npm run check`, `bin/run npm run lint`, `bin/run npm test`.
 - SvelteKit 3: settings are in `vite.config.ts`, `#lib/x.ts` replaces `$lib`, `$app/env/private` replaces `$env`.
-- No experimental Svelte feature is enabled. No Tailwind: the CSS is the one of the original site.
+- No experimental Svelte feature is enabled. No Tailwind, CSS by hand: the list, its filters and the introduction are new, the rest keeps the look of the original site.
 
 ## Layout
 
@@ -19,4 +19,5 @@ Public repository: never commit real data, secrets, server details or the owner'
 
 - `date_before` excludes the chosen day.
 - An unknown `facebook_page` filters nothing; an unknown `order` means `count`.
-- Texts are those of the original site, typos included.
+- Texts are those of the original site, typos included, except the introduction, the filters and the legal pages.
+- Home loads no player: its play button is a link to the track page.

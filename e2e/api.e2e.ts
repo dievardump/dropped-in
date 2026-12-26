@@ -43,7 +43,9 @@ test('track gives the posts, and a real 404 when unknown', async ({ request }) =
 });
 
 test('pages are rendered by the server', async ({ request }) => {
-	expect(await (await request.get('/')).text()).toContain('Artist 40 - Invented Song 40');
+	const home = await (await request.get('/')).text();
+	expect(home).toContain('Artist 40 - Invented Song 40');
+	expect(home).toContain('closing set');
 	expect(await (await request.get('/track/7')).text()).toContain('heard in the morning, number 7');
 	expect((await request.get('/track/9999')).status()).toBe(404);
 	expect((await request.get('/nowhere')).status()).toBe(404);

@@ -2,16 +2,22 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { resolve } from '$app/paths';
 	import { getTrackList, getUi } from '#lib/context.ts';
-	import type { FullTrack } from '#lib/types.ts';
+	import type { SiteConfig } from '#lib/types.ts';
+	import Filters from './Filters.svelte';
 	import ListElement from './ListElement.svelte';
 
-	/** `track` is the one being shown, if any. */
-	let { track }: { track: FullTrack | undefined } = $props();
+	interface Props {
+		config: SiteConfig;
+		/** The track being shown, if any. */
+		currentId: number | undefined;
+	}
+
+	let { config, currentId }: Props = $props();
 
 	const list = getTrackList();
 	const ui = getUi();
 
-	const neighbours = $derived(track ? list.neighbours(track.id) : null);
+	const neighbours = $derived(currentId === undefined ? null : list.neighbours(currentId));
 
 	// Reading the tracks makes this run again after every page. An observer always reports once when
 	// it starts, so pages keep coming until the button is out of view, however fast they load.
@@ -27,91 +33,86 @@
 		observer.observe(node);
 		return () => observer.disconnect();
 	};
+
+	/** Runs when tracks arrive: a first page means new filters, the next ones are only added. */
+	const startAtTheTop: Attachment = (node) => {
+		void list.tracks;
+		if (list.page === 1) node.scrollTop = 0;
+	};
 </script>
 
 <div class="list">
-	<!-- Not list.loaded: on the server it keeps the value read before the first page was there -->
-	{#if list.page > 0}
-		<header>
-			<span>
-				<strong>{list.total}</strong>
-				tracks
-			</span>
-			<button
-				type="button"
-				class="list__open-filters"
-				title="filters"
-				aria-label="filters"
-				onclick={ui.toggleFilters}
-			>
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					class="feather feather-filter"
-					aria-hidden="true"
+	{#if neighbours}
+		<div class="track-infos__toggle">
+			{#if neighbours.previous}
+				<a
+					class="pill arrow previous"
+					href={resolve('/(archive)/track/[track_id]', {
+						track_id: String(neighbours.previous.id)
+					})}
 				>
-					<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-				</svg>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+					<span class="arrow__label">previous</span>
+				</a>
+			{/if}
+			<button type="button" class="pill details" onclick={ui.toggleDetails}>
+				{ui.details ? 'back to list' : 'show track details'}
 			</button>
-		</header>
-		{#if neighbours}
-			<div class="track-infos__toggle">
-				<button type="button" onclick={ui.toggleDetails}>
-					{ui.details ? 'back to list' : 'show track details'}
-				</button>
-				{#if neighbours.previous}
-					<a
-						class="previous"
-						href={resolve('/(archive)/track/[track_id]', {
-							track_id: String(neighbours.previous.id)
-						})}
-					>
-						previous
-					</a>
+			{#if neighbours.next}
+				<a
+					class="pill arrow next"
+					href={resolve('/(archive)/track/[track_id]', { track_id: String(neighbours.next.id) })}
+				>
+					<span class="arrow__label">next</span>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+				</a>
+			{/if}
+		</div>
+	{/if}
+	<div class="list__body">
+		<Filters {config} />
+		<!-- Not list.loaded: on the server it keeps the value read before the first page was there -->
+		{#if list.page > 0}
+			<header role="status">
+				{#if list.total > 0}
+					<strong>{list.total}</strong> track{list.total > 1 ? 's' : ''}
+				{:else}
+					<strong>No track found</strong>
+					<p>Try other words, or fewer filters.</p>
 				{/if}
-				{#if neighbours.next}
-					<a
-						class="next"
-						href={resolve('/(archive)/track/[track_id]', { track_id: String(neighbours.next.id) })}
+			</header>
+			<ul class="list__elements" {@attach startAtTheTop}>
+				{#each list.tracks as item, index (item.id)}
+					<li class="list__element">
+						<ListElement track={item} {index} total={list.total} active={item.id === currentId} />
+					</li>
+				{/each}
+				<li class="list__more">
+					<button
+						type="button"
+						class="pill"
+						hidden={!list.hasMore || list.fetching}
+						onclick={() => void list.loadNext()}
+						{@attach loadWhenVisible}
 					>
 						next
-					</a>
-				{/if}
+					</button>
+				</li>
+			</ul>
+		{/if}
+		{#if list.fetching}
+			<div class="fetching">fetching more tracks...</div>
+		{:else if list.error}
+			<div class="error" role="alert">
+				<span>
+					<strong>error after fetching</strong>
+					{list.error}
+				</span>
+				<!-- Also here: after new filters, the button that loads more can be far below -->
+				<button type="button" class="pill" onclick={() => void list.loadNext()}>try again</button>
 			</div>
 		{/if}
-		<ul class="list__elements">
-			{#each list.tracks as item, index (item.id)}
-				<li class="list__element">
-					<ListElement track={item} {index} total={list.total} active={item.id === track?.id} />
-				</li>
-			{/each}
-			<li>
-				<button
-					type="button"
-					hidden={!list.hasMore || list.fetching}
-					onclick={() => void list.loadNext()}
-					{@attach loadWhenVisible}
-				>
-					next
-				</button>
-			</li>
-		</ul>
-	{/if}
-	{#if list.fetching}
-		<div class="fetching">
-			<strong>fetching more tracks...</strong>
-		</div>
-	{:else if list.error}
-		<div class="error">
-			<strong>error after fetching</strong>
-			<strong>{list.error}</strong>
-		</div>
-	{/if}
+	</div>
 </div>
 
 <style>
@@ -122,140 +123,237 @@
 		flex-direction: column;
 	}
 
-	.track-infos__toggle {
-		border-bottom: 1px solid var(--gamma);
-		text-align: center;
-		height: 40px;
-		padding: 5px 0;
+	.list__body {
+		flex: 1 1 0;
+		min-height: 0;
 		position: relative;
+		display: flex;
+		flex-direction: column;
 	}
 
-	.previous,
-	.next {
-		position: absolute;
-		left: 10px;
-		top: 50%;
-		transform: translateY(-50%);
+	/* 41px, plus the border of .section-list: all that is left on mobile while details are open */
+	.track-infos__toggle {
+		flex: 0 0 41px;
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0 10px;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+	}
+
+	.pill,
+	.pill:hover {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 4px;
+		height: 36px;
+		padding: 0 14px;
+		border: 0;
+		border-radius: 999px;
+		background-color: rgba(255, 255, 255, 0.08);
+		color: #e8e8e8;
+		font: 500 1.3rem / 1 sans-serif;
+		text-decoration: none;
+		white-space: nowrap;
+		transition: background-color 0.2s;
+	}
+
+	.pill:hover {
+		background-color: rgba(255, 255, 255, 0.12);
 		color: var(--white);
 	}
 
+	.pill:focus-visible {
+		outline: 2px solid var(--white);
+		outline-offset: -2px;
+	}
+
+	.pill svg {
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	/* Two equal circles, out of the flow: growing over the row moves nothing else */
+	a.pill.arrow {
+		position: absolute;
+		top: 50%;
+		z-index: 1;
+		gap: 0;
+		padding: 0 10px;
+		transform: translateY(-50%);
+	}
+
+	.previous {
+		left: 10px;
+	}
+
 	.next {
-		left: auto;
 		right: 10px;
 	}
 
-	.track-infos__toggle button {
+	/* Still read by screen readers while it has no width */
+	.arrow__label {
+		max-width: 0;
+		overflow: hidden;
+		line-height: 1.4;
+		opacity: 0;
+		transition:
+			max-width 0.25s,
+			margin 0.25s,
+			opacity 0.2s;
+	}
+
+	.arrow:focus-visible {
+		background-color: #3a3a3a;
+	}
+
+	.arrow:focus-visible .arrow__label {
+		max-width: 80px;
+		margin: 0 4px;
+		opacity: 1;
+	}
+
+	/* Not on touch screens, where hover would stay after a tap */
+	@media (hover: hover) {
+		/* Opaque: it can cover the button in the middle */
+		.arrow:hover {
+			background-color: #3a3a3a;
+		}
+
+		.arrow:hover .arrow__label {
+			max-width: 80px;
+			margin: 0 4px;
+			opacity: 1;
+		}
+	}
+
+	.details {
 		display: none;
 	}
 
 	header {
-		text-align: center;
-		border-bottom: 1px solid var(--gamma);
-		position: relative;
-		height: 60px;
-		transition: height 0.4s;
-		display: flex;
-		flex-direction: row;
-		justify-content: center;
-		align-items: center;
+		flex: 0 0 auto;
+		padding: 0 12px 8px;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+		color: #b3b3b3;
+		font-size: 1.3rem;
+		line-height: 1.4;
 	}
 
-	button {
-		background-color: var(--gamma);
-		color: var(--white);
-		border: 1px solid var(--white);
+	header strong {
+		color: #f1f1f1;
+		font-weight: 600;
 	}
 
-	button:hover {
-		background-color: var(--white);
-		color: var(--gamma);
-		border: 1px solid var(--gamma);
-	}
-
-	/* Flex, because a button would otherwise centre the icon vertically */
-	.list__open-filters {
-		position: absolute;
-		right: 10px;
-		top: 50%;
-		transform: translateY(-50%);
-		display: flex;
-		justify-content: center;
-		align-items: flex-start;
-		width: 35px;
-		height: 35px;
-		padding: 0;
-		cursor: pointer;
-		background-color: var(--gamma);
-		border: 1px solid var(--white);
-		border-radius: 50%;
-		transition: all 0.5s;
-	}
-
-	.list__open-filters svg {
-		stroke: var(--white);
-		width: 80%;
-		margin-top: 15%;
-		height: auto;
-		transition: all 0.5s;
-	}
-
-	.list__open-filters:hover {
-		background-color: var(--white);
-		border: 1px solid var(--white);
-	}
-
-	.list__open-filters:hover svg {
-		stroke: var(--gamma);
+	header p {
+		margin: 4px 0 0;
 	}
 
 	.list__elements {
 		flex: 1 1 0;
+		min-height: 0;
 		overflow: auto;
+		color-scheme: dark;
 	}
 
-	.list__element {
-		border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+	.list__element + .list__element {
+		border-top: 1px solid rgba(255, 255, 255, 0.08);
 	}
 
-	.list__element:nth-child(odd) {
-		background-color: var(--black);
+	.list__more {
+		padding: 8px;
+		text-align: center;
 	}
 
 	.fetching {
 		position: absolute;
-		bottom: 0;
-		left: 0;
-		width: 100%;
-		background: var(--gamma);
-		color: var(--white);
-		text-align: center;
-		padding: 20px;
-		z-index: 10;
+		bottom: 16px;
+		left: 50%;
+		z-index: 1;
+		padding: 10px 18px;
+		border-radius: 999px;
+		background-color: #333;
+		color: #f1f1f1;
+		font-size: 1.3rem;
+		line-height: 1.2;
+		white-space: nowrap;
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+		transform: translateX(-50%);
+		pointer-events: none;
+		/* Not shown at all when the answer is quick */
+		animation: appear 0.2s 0.2s both;
 	}
 
-	.fetching strong {
-		color: var(--white);
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+	}
+
+	.error {
+		flex: 0 0 auto;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 10px 12px;
+		border-top: 1px solid rgba(255, 255, 255, 0.08);
+		background-color: rgba(255, 255, 255, 0.06);
+		color: #c8c8c8;
+		font-size: 1.3rem;
+		line-height: 1.4;
+	}
+
+	.error span {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.error strong {
+		display: block;
+		color: #f1f1f1;
 	}
 
 	@media (max-width: 840px) {
+		.details {
+			display: inline-flex;
+		}
+
 		header {
-			height: 45px;
-			order: 3;
-			border-top: 1px solid var(--gamma);
+			padding: 0 10px 6px;
 		}
 
-		:global(.section-list.small) header {
-			height: 0;
-			overflow: hidden;
+		.list__body {
+			transition: visibility 0.5s;
 		}
 
-		.list__elements {
-			order: 2;
+		/* Out of sight, so also out of reach of the keyboard */
+		:global(.section-list.small) .list__body {
+			visibility: hidden;
 		}
+	}
 
-		.track-infos__toggle button {
-			margin: 0 auto;
-			display: inline-block;
+	@media (max-width: 359px) {
+		.pill,
+		.pill:hover {
+			padding: 0 8px;
+			font-size: 1.2rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.pill,
+		.pill:hover,
+		.arrow__label,
+		.list__body {
+			transition: none;
 		}
 	}
 </style>

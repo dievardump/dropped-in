@@ -2,19 +2,70 @@ import { expect, test, type Page } from '@playwright/test';
 
 const rows = (page: Page) => page.locator('.list__element');
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
 	page.on('pageerror', (error) => {
 		throw error;
 	});
+	// A modal covers the page on the first visit: only the tests about it see it.
+	if (!testInfo.tags.includes('@intro')) {
+		await page.addInitScript(() => localStorage.setItem('intro-seen', '1'));
+	}
 });
 
-test('home shows the list and the introduction', async ({ page }) => {
+test('home shows the list with its first track selected', async ({ page, isMobile }) => {
 	await page.goto('/');
 	await expect(rows(page)).toHaveCount(20);
 	await expect(page.locator('.list header')).toContainText('45 tracks');
 	await expect(rows(page).first()).toContainText('Artist 40 - Invented Song 40');
 	await expect(rows(page).first()).toContainText('posted 2 times');
-	await expect(page.locator('.page-about')).toContainText('2017-07-01 08:30:05');
+	await expect(page.locator('.track[data-active]')).toContainText('Artist 40');
+	await expect(page.locator('a.next')).toHaveAttribute('href', '/track/1');
+	if (isMobile) await page.getByRole('button', { name: 'show track details' }).click();
+	await expect(page.locator('.track-infos pre').first()).toHaveText('closing set\nsecond line');
+});
+
+test('play on home opens the first track', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Play Artist 40' }).click();
+	await expect(page).toHaveURL('/track/40');
+	await expect(page.locator('.track[data-active]')).toContainText('Artist 40');
+});
+
+test('the introduction shows until it is closed, once', { tag: '@intro' }, async ({ page }) => {
+	const intro = page.getByRole('dialog');
+	await page.goto('/');
+	await expect(intro).toContainText('45 tracks');
+	await expect(intro).toContainText('until 2017');
+	await page.reload();
+	await expect(intro).toBeVisible();
+	await intro.getByRole('button', { name: 'Got it' }).click();
+	await expect(intro).toBeHidden();
+	await page.reload();
+	await expect(rows(page)).toHaveCount(20);
+	await expect(intro).toBeHidden();
+	expect(await page.context().cookies()).toEqual([]);
+});
+
+test('Escape closes the introduction for good', { tag: '@intro' }, async ({ page }) => {
+	const intro = page.getByRole('dialog');
+	await page.goto('/track/7');
+	await expect(intro).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(intro).toBeHidden();
+	await page.goto('/');
+	await expect(rows(page)).toHaveCount(20);
+	await expect(intro).toBeHidden();
+});
+
+test('the introduction leads to About for good', { tag: '@intro' }, async ({ page }) => {
+	const intro = page.getByRole('dialog');
+	await page.goto('/');
+	await intro.getByRole('link', { name: /About/ }).click();
+	await expect(page).toHaveURL('/about/');
+	await expect(intro).toBeHidden();
+	await page.locator('.site-title').click();
+	await expect(rows(page)).toHaveCount(20);
+	await expect(intro).toBeHidden();
 });
 
 test('scrolling loads everything, once', async ({ page }) => {
@@ -78,30 +129,67 @@ test('leaving a DailyMotion track cancels the skip', async ({ page }) => {
 	await expect(page).toHaveURL('/');
 });
 
-test('filters apply together, and survive a visit to another page', async ({ page }) => {
+test('filters apply at once, together, and survive a visit to another page', async ({ page }) => {
+	const count = page.locator('.list header');
+	const search = page.getByRole('searchbox', { name: 'Search tracks' });
 	await page.goto('/');
-	await page.locator('.list__open-filters').click();
-	await expect(page.locator('.filters-wrapper')).toHaveClass(/visible/);
-	const validate = page.getByRole('button', { name: 'Validate' });
-	await expect(validate).toBeHidden();
-	await expect(page.locator('[name=date_after]')).toHaveValue('2016-01-02');
-	await expect(page.locator('[name=date_before]')).toHaveValue('2017-07-01');
+	await expect(page.getByRole('button', { name: 'Clear', exact: true })).toBeHidden();
 
-	await page.locator('[name=facebook_page]').selectOption('blue-room');
-	await page.locator('[name=search_text]').fill('midnight');
-	await page.getByText('ascending', { exact: true }).click();
-	await validate.click();
-
-	await expect(page.locator('.list header')).toContainText('3 tracks');
+	await page.getByRole('button', { name: 'Blue Room Music' }).click();
+	await expect(count).not.toContainText('45 tracks');
+	await search.fill('midnight');
+	await expect(count).toContainText('3 tracks');
+	await expect(rows(page).first()).toContainText('Artist 09');
+	await page.getByRole('combobox', { name: 'Sort' }).selectOption('date:asc');
 	await expect(rows(page).first()).toContainText('Artist 45');
-	await expect(page.locator('.filters-wrapper')).not.toHaveClass(/visible/);
+	// Home follows the list, posts included.
+	await expect(page.getByRole('link', { name: 'Play Artist 45' })).toBeVisible();
+	await expect(page.locator('.track-infos pre')).toHaveText('heard in the morning, number 45');
 
 	await page.locator('header .menu__toggler').click();
 	await page.getByRole('link', { name: 'About' }).click();
 	await expect(page).toHaveURL('/about/');
 	await page.locator('.site-title').click();
+	await expect(count).toContainText('3 tracks');
+	await expect(search).toHaveValue('midnight');
+
+	await page.getByRole('button', { name: 'Clear', exact: true }).click();
+	await expect(count).toContainText('45 tracks');
+	await expect(search).toHaveValue('');
+});
+
+test('dates filter the list', async ({ page }) => {
+	const count = page.locator('.list header');
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Dates' }).click();
+	await page.locator('[name=date_after]').fill('2017-06-29');
+	// Tracks 1, 2 and 40
+	await expect(count).toContainText('3 tracks');
+	await page.locator('[name=date_before]').fill('2017-07-01');
+	await expect(count).toContainText('2 tracks');
+});
+
+test('a search typed just before another filter is not lost', async ({ page }) => {
+	const search = page.getByRole('searchbox', { name: 'Search tracks' });
+	await page.goto('/');
+	await search.fill('midnight');
+	await page.getByRole('button', { name: 'Blue Room Music' }).click();
 	await expect(page.locator('.list header')).toContainText('3 tracks');
-	await expect(page.locator('[name=search_text]')).toHaveValue('midnight');
+	await expect(search).toHaveValue('midnight');
+});
+
+test('a filter that finds nothing says so', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('searchbox', { name: 'Search tracks' }).fill('zzzzzz');
+	await expect(page.locator('.list')).toContainText('No track found');
+	await expect(rows(page)).toHaveCount(0);
+});
+
+test('a filter does not stop the track being played', async ({ page }) => {
+	await page.goto('/track/7');
+	await page.getByRole('button', { name: 'Blue Room Music' }).click();
+	await expect(page.locator('.list header')).not.toContainText('45 tracks');
+	await expect(page).toHaveURL('/track/7');
 });
 
 test('the menu leads to every page', async ({ page }) => {

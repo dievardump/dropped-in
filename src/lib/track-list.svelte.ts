@@ -19,8 +19,10 @@ export class TrackList {
 	lastPage = $state(0);
 	fetching = $state(false);
 	error = $state<string | null>(null);
+	/** True while `tracks` still come from older filters, because the new ones are not loaded. */
+	#outdated = $state(false);
 
-	hasMore = $derived(this.page < this.lastPage);
+	hasMore = $derived(this.#outdated || this.page < this.lastPage);
 	loaded = $derived(this.page > 0);
 
 	constructor(fetchPage: FetchPage) {
@@ -35,13 +37,17 @@ export class TrackList {
 
 	applyFilters(filters: Filters): Promise<void> {
 		this.filters = filters;
+		this.#outdated = true;
 		return this.#load(1);
 	}
 
-	/** Safe to call at any time: does nothing at the end, and joins a load already running. */
+	/**
+	 * Safe to call at any time: does nothing at the end, and joins a load already running.
+	 * After a failure, asks for the same page again.
+	 */
 	loadNext(): Promise<void> {
 		if (this.#pending) return this.#pending;
-		return this.hasMore ? this.#load(this.page + 1) : Promise.resolve();
+		return this.hasMore ? this.#load(this.#outdated ? 1 : this.page + 1) : Promise.resolve();
 	}
 
 	async loadAround(trackId: number): Promise<void> {
@@ -62,7 +68,11 @@ export class TrackList {
 
 	/** The track to play when this one ends, or null at the very end of the list. */
 	async following(trackId: number): Promise<Track | null> {
-		if (this.#indexOf(trackId) === this.tracks.length - 1) await this.loadNext();
+		// Twice when the first load replaces a list left by older filters.
+		while (this.#indexOf(trackId) === this.tracks.length - 1 && this.hasMore) {
+			await this.loadNext();
+			if (this.error) break;
+		}
 		return this.tracks[this.#indexOf(trackId) + 1] ?? null;
 	}
 
@@ -102,5 +112,6 @@ export class TrackList {
 		this.total = result.total;
 		this.page = result.page;
 		this.lastPage = result.lastPage;
+		this.#outdated = false;
 	}
 }

@@ -126,6 +126,61 @@ describe('filters', () => {
 			expect([list.total, list.error, list.fetching]).toEqual([3, null, false]);
 		}
 	);
+
+	describe('that fail to load', () => {
+		/** Tracks 1 to 5 without a filter, 1 to 12 with one. Requests fail while `broken` is true. */
+		async function failedFilter() {
+			const server = { broken: true, requested: [] as number[] };
+			const list = new TrackList((page) => {
+				server.requested.push(page);
+				return server.broken
+					? Promise.reject(new Error('offline'))
+					: Promise.resolve(pageOf(12, page));
+			});
+			list.start(pageOf(5, 1));
+			await list.applyFilters({ ...DEFAULT_FILTERS, search_text: 'dub' });
+			return { list, server };
+		}
+
+		it('keep the old tracks and offer to try again, even after the last page', async () => {
+			const { list } = await failedFilter();
+			expect([list.error, list.hasMore, ids(list)]).toEqual(['offline', true, [1, 2, 3, 4, 5]]);
+		});
+
+		it('are tried again from the first page, which replaces the old tracks', async () => {
+			const { list, server } = await failedFilter();
+			await list.loadNext();
+			server.broken = false;
+			await list.loadNext();
+			expect(server.requested).toEqual([1, 1, 1]);
+			expect([list.error, list.total, ids(list)]).toEqual([null, 12, [1, 2, 3, 4, 5]]);
+
+			server.broken = true;
+			await list.loadNext();
+			server.broken = false;
+			await list.loadNext();
+			expect(server.requested).toEqual([1, 1, 1, 2, 2]);
+			expect(ids(list)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+		});
+
+		it.each([
+			['inside the old list', true, 2, 3, [1]],
+			['at the end of the old list, still offline', true, 5, undefined, [1, 1]],
+			['at the end of the old list, back online', false, 5, 6, [1, 1, 2]]
+		])('leave playback working %s', async (_, broken, id, expected, requested) => {
+			const { list, server } = await failedFilter();
+			server.broken = broken;
+			expect((await list.following(id))?.id).toBe(expected);
+			expect(server.requested).toEqual(requested);
+		});
+
+		it('are loaded when a track near the end is opened', async () => {
+			const { list, server } = await failedFilter();
+			server.broken = false;
+			await list.loadAround(5);
+			expect([list.total, ids(list)]).toEqual([12, [1, 2, 3, 4, 5]]);
+		});
+	});
 });
 
 describe('neighbours', () => {

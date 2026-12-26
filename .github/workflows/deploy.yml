@@ -1,7 +1,9 @@
-# Started by hand, from main only. The "production" environment holds the secrets and asks for approval.
+# Called by CI after each push to main, or started by hand to roll back. Only from main.
+# The "production" environment holds the secrets.
 name: Deploy
 
 on:
+  workflow_call:
   workflow_dispatch:
     inputs:
       commit:

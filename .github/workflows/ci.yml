@@ -75,3 +75,11 @@ jobs:
           docker push "$image"
           docker logout ghcr.io
           echo "Published \`$image\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: publish
+    permissions: {}
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit # gives access to the secrets of the "production" environment

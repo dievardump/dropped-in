@@ -52,3 +52,7 @@ The app should use a read-only database account that cannot read who posted: see
 ## Deployment
 
 Each push runs the checks. On `main`, the tested image is published on `ghcr.io`, tagged with the commit. The **Deploy** workflow is started by hand; giving it an older commit rolls back.
+
+## License
+
+[MIT](LICENSE)

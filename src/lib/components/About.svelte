@@ -20,7 +20,7 @@
 		<strong>{config.tracksCount}</strong>
 		tracks
 		<br />
-		Last fecthed on
+		Last fetched on
 		<strong>{config.lastPostedAt}</strong>
 	</div>
 

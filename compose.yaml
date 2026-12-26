@@ -1,0 +1,104 @@
+# Local use only, with invented data. Nothing here is a real credential.
+name: dropped-in-local
+
+x-env: &env
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_NAME: dropped_in
+  DB_USER: dropped_in_reader
+  DB_PASSWORD: local-only
+  LEGAL_NAME: Jane Example
+  LEGAL_STREET: 1 Example Street
+  LEGAL_CITY: 12345 Exampletown
+  LEGAL_EMAIL: owner@example.org
+
+x-tools: &tools
+  user: '${APP_UID:-1000}:${APP_GID:-1000}'
+  init: true
+  working_dir: /work
+  volumes:
+    - .:/work
+    - ./.git:/work/.git:ro # code from npm must not be able to plant a Git hook
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  mem_limit: 4g
+  cpus: 2
+  pids_limit: 512
+
+services:
+  db:
+    image: mariadb:10.11
+    command: ['--skip-log-bin', '--innodb-flush-log-at-trx-commit=0']
+    environment:
+      MARIADB_ROOT_PASSWORD: local-only-root
+      MARIADB_DATABASE: dropped_in
+      APP_DB_USER: dropped_in_reader
+      APP_DB_PASSWORD: local-only
+    volumes: ['./db/init:/docker-entrypoint-initdb.d:ro']
+    tmpfs: ['/var/lib/mysql'] # starts again from the invented data every time
+    networks: [internal]
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 1s
+      retries: 60
+
+  # The production image: docker compose up --build app
+  app:
+    build: .
+    image: dropped-in:local
+    environment:
+      <<: *env
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+    depends_on: { db: { condition: service_healthy } }
+    networks:
+      internal: { aliases: [site] } # browsers force HTTPS on a host named "app"
+      default:
+    ports: ['127.0.0.1:3000:3000']
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 200m
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/search').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+        ]
+      interval: 2s
+      retries: 20
+
+  # Development server: docker compose up dev
+  dev:
+    <<: *tools
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    profiles: [dev]
+    command: ['npm', 'run', 'dev', '--', '--host', '0.0.0.0']
+    environment: { <<: *env, HOME: /tmp }
+    depends_on: { db: { condition: service_healthy } }
+    networks: [internal, default]
+    ports: ['127.0.0.1:5173:5173']
+
+  # Checks and tests, without access to the internet: bin/run npm test
+  tools:
+    <<: *tools
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    profiles: [tools]
+    environment: { <<: *env, HOME: /tmp, CI: '${CI:-}', E2E_BASE_URL: '${E2E_BASE_URL:-}' }
+    depends_on: { db: { condition: service_healthy } }
+    networks: [internal]
+    ipc: private
+    shm_size: 1g
+
+  # npm commands that need the network: bin/npm ci
+  npm:
+    <<: *tools
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    profiles: [tools]
+    entrypoint: ['npm']
+    environment: { HOME: /tmp }
+    networks: [default]
+
+networks:
+  internal: { internal: true }

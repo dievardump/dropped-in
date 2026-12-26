@@ -1,0 +1,41 @@
+# Started by hand, from main only. The "production" environment holds the secrets and asks for approval.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full commit SHA to deploy. Empty = latest commit of main. An older one rolls back.
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - name: Deploy
+        env:
+          COMMIT: ${{ inputs.commit || github.sha }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_TARGET: ${{ secrets.SSH_TARGET }}
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "Not a full commit SHA"; exit 1; }
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$dir/known_hosts"
+          # The server ignores everything but the commit: this key can only deploy this site.
+          ssh -T -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
+            "$SSH_TARGET" "$COMMIT"

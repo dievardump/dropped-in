@@ -1,0 +1,12 @@
+#!/bin/bash
+# Fails when an image holds something it should not: environment files, dumps, keys, sources, secrets in its settings.
+set -euo pipefail
+image="${1:?usage: bin/check-image <image>}"
+found="$(docker run --rm --network none --entrypoint find "$image" /app \
+  \( -name '.env*' -o -name '*.sql*' -o -name '*.dump' -o -name '*.pem' -o -name 'last.json' -o -name '.git' -o -name 'node_modules' -o -name 'db' \))"
+settings="$(docker image inspect "$image" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(DB_|LEGAL_|ORIGIN|SSH)' || true)"
+if [[ -n "$found$settings" ]]; then
+  printf 'Unexpected in %s:\n%s\n%s\n' "$image" "$found" "$settings" >&2
+  exit 1
+fi
+echo "$image: nothing unexpected"

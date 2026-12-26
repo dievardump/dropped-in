@@ -1,0 +1,22 @@
+# drOpped-iN
+
+Public repository: never commit real data, secrets, server details or the owner's personal details. The `LEGAL_*` variables hold the latter.
+
+- Code runs only in containers: `bin/npm` (network), `bin/run` (no network, database available).
+- Before a commit: `bin/run npm run check`, `bin/run npm run lint`, `bin/run npm test`.
+- SvelteKit 3: settings are in `vite.config.ts`, `#lib/x.ts` replaces `$lib`, `$app/env/private` replaces `$env`.
+- No experimental Svelte feature is enabled. No Tailwind: the CSS is the one of the original site.
+
+## Layout
+
+- `src/lib/server/`: database. `repository.ts` holds every query; `fb_users` and `fb_user_id` must never be read.
+- `src/lib/*.svelte.ts`: client state, shared through contexts (`context.ts`), never through modules.
+- `src/lib/players/`: YouTube and SoundCloud, checked by hand. No mocks.
+- `src/lib/**/*.ts` stays at 100 % coverage, players and wiring excepted.
+- No account and no authentication: every page is public and read-only.
+
+## Kept on purpose
+
+- `date_before` excludes the chosen day.
+- An unknown `facebook_page` filters nothing; an unknown `order` means `count`.
+- Texts are those of the original site, typos included.

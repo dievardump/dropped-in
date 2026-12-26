@@ -1,0 +1,7 @@
+#!/bin/bash
+# Browser tests against the production image, on the invented data.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export ORIGIN=http://site:3000 E2E_BASE_URL=http://site:3000
+docker compose up -d --wait app
+bin/run npm run test:e2e

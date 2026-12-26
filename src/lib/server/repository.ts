@@ -19,9 +19,16 @@ const TRACK_COLUMNS = [
 	.map((name) => `t.\`${name}\``)
 	.join(', ');
 
-// fb_user_id is left out on purpose: it must never leave the database.
-const POST_COLUMNS =
-	'id, created_at, updated_at, facebook_id, name, message, `fulltext`, fb_page_id, track_id';
+// fb_user_id is left out on purpose: it must never leave the database. Neither must facebook_id, whose
+// first half is the owner of the post: the page, or sometimes the person who posted. Only posts owned
+// by a page get a link.
+const POST_COLUMNS = `id, created_at, updated_at,
+	IF(
+		SUBSTRING_INDEX(fb_posts.facebook_id, '_', 1) IN (SELECT fb_pages.facebook_id FROM fb_pages),
+		CONCAT('http://facebook.com/', fb_posts.facebook_id),
+		NULL
+	) AS facebook_url,
+	name, message, \`fulltext\`, fb_page_id, track_id`;
 
 /** A result that contradicts itself. A human has to look at it, it is never corrected silently. */
 export class InvariantError extends Error {

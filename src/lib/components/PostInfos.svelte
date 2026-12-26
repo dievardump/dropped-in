@@ -14,9 +14,13 @@
 </script>
 
 {index + 1} -
-<a href="http://facebook.com/{post.facebook_id}" target="_blank" rel="noopener">
+{#if post.facebook_url}
+	<a href={post.facebook_url} target="_blank" rel="external noopener">
+		{formatPostDate(post.created_at)}
+	</a>
+{:else}
 	{formatPostDate(post.created_at)}
-</a>
+{/if}
 {#if page}
 	on page
 	<a href="http://facebook.com/{page.facebook_id}" target="_blank" rel="noopener">{page.name}</a>

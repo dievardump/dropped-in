@@ -16,7 +16,8 @@ export interface Post {
 	id: number;
 	created_at: string;
 	updated_at: string | null;
-	facebook_id: string | null;
+	/** Null when the address would reveal who posted. */
+	facebook_url: string | null;
 	name: string | null;
 	message: string | null;
 	fulltext: string | null;

@@ -9,7 +9,7 @@ Public repository: never commit real data, secrets, server details or the owner'
 
 ## Layout
 
-- `src/lib/server/`: database. `repository.ts` holds every query; `fb_users` and `fb_user_id` must never be read.
+- `src/lib/server/`: database. `repository.ts` holds every query; `fb_users` and `fb_user_id` must never be read, and `fb_posts.facebook_id` never returned: it can contain the id of the person who posted.
 - `src/lib/*.svelte.ts`: client state, shared through contexts (`context.ts`), never through modules.
 - `src/lib/players/`: YouTube and SoundCloud, checked by hand. No mocks.
 - `src/lib/**/*.ts` stays at 100 % coverage, players and wiring excepted.

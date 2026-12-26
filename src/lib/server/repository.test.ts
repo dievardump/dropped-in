@@ -133,6 +133,13 @@ describe('track', () => {
 		]);
 	});
 
+	it.each([
+		['the page: linked', 8, 'http://facebook.com/100000000000001_8'],
+		['the person who posted: not linked', 7, null]
+	])('a post whose Facebook id starts with %s', async (_, id, url) => {
+		expect((await archive.track(id))?.posts[0]?.facebook_url).toBe(url);
+	});
+
 	it('is null when unknown', async () => {
 		expect(await archive.track(9999)).toBeNull();
 	});
@@ -168,13 +175,15 @@ describe('empty archive', () => {
 });
 
 describe('who posted stays secret', () => {
-	it('no answer contains fb_user_id', async () => {
+	it('no answer contains fb_user_id, nor the id of a person', async () => {
 		const answers = JSON.stringify([
 			await archive.config(),
 			await archive.track(40),
+			await archive.track(7),
 			await archive.search({ page: 1, ...DEFAULT_FILTERS })
 		]);
 		expect(answers).not.toContain('fb_user');
+		expect(answers).not.toContain('900000000000009');
 	});
 
 	it.each(['SELECT fb_user_id FROM fb_posts', 'SELECT * FROM fb_users', 'SELECT * FROM fb_posts'])(

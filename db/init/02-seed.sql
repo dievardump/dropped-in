@@ -48,3 +48,6 @@ FROM tracks JOIN seq_1_to_4 WHERE id = 10;
 
 UPDATE fb_posts p JOIN tracks t ON t.id = p.track_id SET p.`fulltext` = CONCAT_WS(' ', p.name, p.message, t.link, t.title);
 UPDATE tracks t SET count = (SELECT COUNT(*) FROM fb_posts p WHERE p.track_id = t.id);
+
+-- On Facebook, the id of some posts starts with the person who posted instead of the page.
+UPDATE fb_posts SET facebook_id = '900000000000009_7' WHERE id = 7;

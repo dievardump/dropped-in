@@ -50,3 +50,13 @@ test('pages are rendered by the server', async ({ request }) => {
 	expect((await request.get('/track/9999')).status()).toBe(404);
 	expect((await request.get('/nowhere')).status()).toBe(404);
 });
+
+test('nothing public contains the Facebook id of a person', async ({ request }) => {
+	for (const url of ['/api/track?track_id=7', '/track/7', '/track/7/__data.json']) {
+		const response = await request.get(url);
+		expect(response.ok()).toBe(true);
+		const text = await response.text();
+		expect(text).toContain('heard in the morning, number 7');
+		expect(text).not.toContain('900000000000009');
+	}
+});

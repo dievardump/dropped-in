@@ -13,14 +13,7 @@
 	const page = $derived(pages[post.fb_page_id]);
 </script>
 
-{index + 1} -
-{#if post.facebook_url}
-	<a href={post.facebook_url} target="_blank" rel="external noopener">
-		{formatPostDate(post.created_at)}
-	</a>
-{:else}
-	{formatPostDate(post.created_at)}
-{/if}
+{index + 1} - {formatPostDate(post.created_at)}
 {#if page}
 	on page
 	<a href="http://facebook.com/{page.facebook_id}" target="_blank" rel="noopener">{page.name}</a>

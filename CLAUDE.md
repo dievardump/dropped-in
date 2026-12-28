@@ -21,3 +21,9 @@ Public repository: never commit real data, secrets, server details or the owner'
 - An unknown `facebook_page` filters nothing; an unknown `order` means `count`.
 - Texts are those of the original site, typos included, except the introduction, the filters and the legal pages.
 - Home loads no player: its play button is a link to the track page.
+
+## Accessibility
+
+- Target: WCAG 2.2 AA everywhere, AAA where possible. `e2e/a11y.e2e.ts` runs axe on every page and state: add new ones there.
+- The player comes before the list in the page, on screen too: the list never ends, nothing after it can be reached with the keyboard.
+- `goto` is only for the next track starting by itself: it does not move the focus, links do.

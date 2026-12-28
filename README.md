@@ -34,7 +34,7 @@ The database lives in memory and starts from the invented data each time. `docke
 `bin/run` has no access to the internet, so YouTube and SoundCloud playback is checked by hand:
 
 1. a track plays when opened, and the next one starts when it ends;
-2. an unavailable video is skipped after a second;
+2. an unavailable video shows a message, then the next track starts after 5 seconds, unless **Stay here** is used or **Autoplay** is off;
 3. going from YouTube to SoundCloud, and back, stops the first player.
 
 ## Settings

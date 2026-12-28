@@ -7,13 +7,18 @@
 		/** Null when the track is played by something else. */
 		videoId: string | null;
 		onended: () => void;
+		onunplayable: () => void;
 	}
 
-	let { trackId, videoId, onended }: Props = $props();
+	let { trackId, videoId, onended, onunplayable }: Props = $props();
 
 	const player: Attachment<HTMLElement> = (node) => {
 		// Props are only read in the callback and in the nested effect: one controller for all tracks.
-		const controller = new YouTubeController(node, () => onended());
+		const controller = new YouTubeController(
+			node,
+			() => onended(),
+			() => onunplayable()
+		);
 		$effect(() => {
 			// Two tracks can share a video, which must then start again.
 			void trackId;

@@ -19,7 +19,6 @@
 			<path d="M8 5v14l11-7z" />
 		</svg>
 	</span>
-	<span class="cover__title">{track.title}</span>
 </a>
 
 <style>
@@ -32,9 +31,8 @@
 		width: 100%;
 		position: relative;
 		overflow: hidden;
+		isolation: isolate;
 		background-color: #2a2a2a;
-		color: var(--white);
-		text-decoration: none;
 	}
 
 	.cover::before {
@@ -44,36 +42,33 @@
 		padding-bottom: 52.65%;
 	}
 
-	.cover::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(rgba(0, 0, 0, 0.25) 40%, rgba(0, 0, 0, 0.85));
-	}
-
 	.cover:focus-visible {
 		outline: 3px solid var(--white);
 		outline-offset: -3px;
+		/* Seen on a light image too */
+		box-shadow: inset 0 0 0 6px var(--gray);
 	}
 
 	img {
 		position: absolute;
 		inset: 0;
+		z-index: -1;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
 	}
 
+	/* The dark ring keeps the button visible on any image */
 	.cover__play {
 		position: absolute;
 		top: 50%;
 		left: 50%;
-		z-index: 1;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 72px;
-		height: 72px;
+		width: 76px;
+		height: 76px;
+		border: 2px solid var(--gray);
 		border-radius: 50%;
 		background-color: var(--green);
 		color: var(--gray);
@@ -91,30 +86,9 @@
 		height: 42px;
 	}
 
-	.cover__title {
-		position: absolute;
-		left: 16px;
-		right: 16px;
-		bottom: 14px;
-		z-index: 1;
-		display: -webkit-box;
-		overflow: hidden;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		font-size: 1.8rem;
-		font-weight: 700;
-		line-height: 1.3;
-		overflow-wrap: anywhere;
-	}
-
 	@media (max-width: 840px) {
 		.cover {
 			margin: 0 auto;
-		}
-
-		.cover__title {
-			font-size: 1.6rem;
 		}
 	}
 

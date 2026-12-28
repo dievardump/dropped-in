@@ -7,32 +7,44 @@
 </script>
 
 <SectionContent>
-	<section>
+	<div class="text">
 		{@render children()}
-	</section>
+	</div>
 </SectionContent>
 
 <style>
-	section {
+	.text {
 		width: 95%;
+		max-width: 72ch;
 		margin: 25px auto;
+		line-height: 1.5;
 	}
 
-	section :global(h1) {
-		margin-top: 30px;
-	}
+	.text :global {
+		h1 {
+			margin-top: 10px;
+			font-size: 2.4rem;
+			color: var(--white);
+		}
 
-	section :global(h2) {
-		margin-top: 25px;
-		font-size: 0.95em;
-	}
+		h2 {
+			margin-top: 30px;
+			color: var(--white);
+		}
 
-	section :global(h3) {
-		margin-top: 20px;
-		font-size: 0.9em;
-	}
+		h3 {
+			margin-top: 25px;
+			font-size: 0.95em;
+		}
 
-	section :global(p) {
-		font-size: 0.9em;
+		h4 {
+			margin-top: 20px;
+			font-size: 0.9em;
+		}
+
+		p {
+			margin: 1.5em 0;
+			font-size: 0.95em;
+		}
 	}
 </style>

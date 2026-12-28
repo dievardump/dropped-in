@@ -6,20 +6,22 @@
 	interface Props {
 		track: FullTrack;
 		pages: Record<string, FacebookPage>;
+		/** Of the heading, one below the title of the track. */
+		level?: 2 | 3;
 	}
 
-	let { track, pages }: Props = $props();
+	let { track, pages, level = 2 }: Props = $props();
 
 	const ui = getUi();
 </script>
 
-<section class={['track-infos', { visible: ui.details }]}>
+<section class={['track-infos', { visible: ui.details }]} aria-labelledby="track-infos-title">
 	<div class="track-infos__content">
-		<header>
+		<svelte:element this={`h${level}`} id="track-infos-title" class="track-infos__title">
 			Posted
 			<strong>{track.posts.length}</strong>
 			time{track.posts.length > 1 ? 's' : ''}
-		</header>
+		</svelte:element>
 		<ul>
 			{#each track.posts as post, index (post.id)}
 				<li>
@@ -36,17 +38,16 @@
 		position: relative;
 		overflow: auto;
 		max-height: 100%;
-		transition: max-height 0.5s;
 	}
 
 	.track-infos__content {
-		padding-top: 30px;
+		padding-top: 10px;
 	}
 
-	header {
+	.track-infos__title {
 		text-align: center;
-		font-size: 0.8em;
-		line-height: 1.2em;
+		font-size: 1.4rem;
+		font-weight: 400;
 	}
 
 	ul {
@@ -57,20 +58,27 @@
 
 	li {
 		font-size: 0.9em;
-		line-height: 1.2em;
+		line-height: 1.4;
 		margin-bottom: 20px;
 	}
 
 	@media (max-width: 840px) {
+		section {
+			transition:
+				max-height 0.5s,
+				visibility 0.5s;
+		}
+
+		/* Out of sight, so also out of reach of the keyboard and screen readers */
 		section:not(.visible) {
 			max-height: 0;
+			visibility: hidden;
 		}
 	}
 
-	@media (max-width: 420px) {
-		li {
-			font-size: 0.7em;
-			line-height: 1.1em;
+	@media (prefers-reduced-motion: reduce) {
+		section {
+			transition: none;
 		}
 	}
 </style>

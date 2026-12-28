@@ -25,7 +25,6 @@
 		.section-content {
 			flex: 0 0 auto;
 			transition: flex 0s;
-			order: 1;
 		}
 
 		.section-content.big {

@@ -1,7 +1,11 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import '../app.css';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { fetchSearchPage } from '#lib/api.ts';
+	import { autoplayWanted } from '#lib/autoplay.ts';
 	import Menu from '#lib/components/Menu.svelte';
 	import { setTrackList, setUi } from '#lib/context.ts';
 	import { TrackList } from '#lib/track-list.svelte.ts';
@@ -13,10 +17,27 @@
 	const ui = new Ui();
 	setUi(ui);
 	setTrackList(new TrackList(fetchSearchPage));
+
+	const hasList = $derived(page.route.id?.startsWith('/(archive)') ?? false);
+
+	// Not before: the server cannot know, and both must render the same page.
+	onMount(() => {
+		ui.autoplay = autoplayWanted();
+	});
+
+	// Moves the focus to the title of the new page. Not after `goto`, which only starts the next track:
+	// nobody asked for it, so the focus stays where it is.
+	afterNavigate(({ type, from, to }) => {
+		if (type === 'enter' || type === 'goto' || from?.url.pathname === to?.url.pathname) return;
+		const title = document.querySelector<HTMLElement>('main h1');
+		if (!title) return;
+		title.tabIndex = -1;
+		title.focus();
+	});
 </script>
 
+<!-- Each page sets its own title: screen readers read it after a navigation -->
 <svelte:head>
-	<title>drOpped-iN - Klubnacht's tracklist</title>
 	<meta
 		name="description"
 		content="drOpped-iN - Listing of Klubnacht's tracks identified by user and posted on facbeook."
@@ -42,64 +63,59 @@
 	<meta property="og:site_name" content="drOpped-iN" />
 </svelte:head>
 
-<Menu />
+<nav class="skip-links" aria-label="Skip links">
+	<a href="#content">Skip to content</a>
+	{#if hasList}
+		<a href="#tracks">Skip to the list of tracks</a>
+	{/if}
+</nav>
 <header>
-	<a class="site-title" href={resolve('/(archive)')}>
-		<h1 class="sitename">drOpped-iN</h1>
-	</a>
-	<button
-		type="button"
-		class="menu__toggler"
-		title="Open Menu"
-		aria-label="Open Menu"
-		onclick={ui.toggleMenu}
-	>
-		<svg
-			xmlns="http://www.w3.org/2000/svg"
-			width="20"
-			height="20"
-			viewBox="0 0 20 20"
-			aria-hidden="true"
-		>
-			<path d="M1 3v2h18V3zm0 8h18V9H1zm0 6h18v-2H1z" />
-		</svg>
-	</button>
+	<a class="site-title sitename" href={resolve('/(archive)')}>drOpped-iN</a>
+	<Menu />
 </header>
-<main>
+<main id="content" tabindex="-1">
 	{@render children()}
 </main>
 
 <style>
+	.skip-links a {
+		position: absolute;
+		top: 4px;
+		left: 4px;
+		z-index: 10;
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 16px;
+		border-radius: 999px;
+		background-color: var(--white);
+		color: var(--gray);
+		outline-color: var(--gray);
+		outline-offset: -4px;
+	}
+
+	.skip-links a:not(:focus) {
+		transform: translateY(-200%);
+	}
+
 	.site-title {
+		color: var(--white);
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 12px;
+		font-size: 1.8rem;
+		font-weight: 700;
+		line-height: 1.2;
 		text-decoration: none;
 	}
 
 	header {
-		padding: 20px;
+		padding: 8px 48px;
 		border-bottom: 1px solid var(--gamma);
 		text-align: center;
 		flex: 0 0 auto;
 		position: relative;
-	}
-
-	/* Size, padding, border, background and transition undo the global button style, hover included. */
-	.menu__toggler {
-		position: absolute;
-		right: 10px;
-		top: 50%;
-		transform: translateY(-50%);
-		fill: var(--white);
-		cursor: pointer;
-		width: 20px;
-		height: 20px;
-		padding: 0;
-		border: 0;
-		background: none;
-		transition: none;
-	}
-
-	.menu__toggler svg {
-		display: block;
 	}
 
 	main {
@@ -112,14 +128,17 @@
 		overflow: hidden;
 	}
 
+	main:focus-visible {
+		outline-offset: -2px;
+	}
+
 	@media (max-width: 840px) {
-		h1 {
-			font-size: 1.3rem;
-			line-height: 1.1em;
+		.site-title {
+			font-size: 1.4rem;
 		}
 
 		header {
-			padding: 15px;
+			padding-block: 0;
 		}
 
 		main {

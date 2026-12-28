@@ -24,7 +24,7 @@
 	a,
 	pre {
 		font-size: 0.9em;
-		line-height: 1.2em;
+		line-height: 1.5;
 	}
 
 	pre {

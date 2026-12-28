@@ -1,13 +1,14 @@
-/** Which panels are open. */
+/** Which panels are open, and whether the next track starts by itself. */
 export class Ui {
-	menu = $state(false);
 	details = $state(false);
-
-	toggleMenu = (): void => {
-		this.menu = !this.menu;
-	};
+	filters = $state(false);
+	autoplay = $state(true);
 
 	toggleDetails = (): void => {
 		this.details = !this.details;
+	};
+
+	toggleFilters = (): void => {
+		this.filters = !this.filters;
 	};
 }

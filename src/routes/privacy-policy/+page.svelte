@@ -7,10 +7,14 @@
 	let { data }: PageProps = $props();
 </script>
 
+<svelte:head>
+	<title>Privacy Policy - drOpped-iN</title>
+</svelte:head>
+
 <TextPage>
 	<h1>Privacy Policy</h1>
 
-	<p>Last updated: December 26, 2026</p>
+	<p>Last updated: December 28, 2026</p>
 
 	<p>
 		This Privacy Policy describes Our policies and procedures on the collection, use and disclosure
@@ -24,8 +28,8 @@
 		.
 	</p>
 
-	<h1>Interpretation and Definitions</h1>
-	<h2>Interpretation</h2>
+	<h2>Interpretation and Definitions</h2>
+	<h3>Interpretation</h3>
 	<p>
 		The words of which the initial letter is capitalized have meanings defined under the following
 		conditions.
@@ -35,7 +39,7 @@
 		singular or in plural.
 	</p>
 
-	<h2>Definitions</h2>
+	<h3>Definitions</h3>
 	<p>For the purposes of this Privacy Policy:</p>
 	<ul>
 		<li>
@@ -75,32 +79,32 @@
 		</li>
 	</ul>
 
-	<h1>Collecting and Using Your Personal Data</h1>
-	<h2>Types of Data Collected</h2>
+	<h2>Collecting and Using Your Personal Data</h2>
+	<h3>Types of Data Collected</h3>
 
-	<h3>Personal Data</h3>
+	<h4>Personal Data</h4>
 	<p>
 		The Service never asks You for personal information. The only data collected when You use it is
 		Usage Data.
 	</p>
 
-	<h3>Usage Data</h3>
+	<h4>Usage Data</h4>
 	<p>
 		Usage Data may be kept in server logs. It may include Your Device's Internet Protocol address
 		(IP address), browser type, browser version, the pages of Our Service that You visit, Your
 		searches, and the date and time of Your visit.
 	</p>
 
-	<h3>Search</h3>
+	<h4>Search</h4>
 	<p>
 		The text You search for and the filters You choose are sent to Our server to return the results.
 	</p>
 
-	<h3>Cookies and Embedded Players</h3>
+	<h4>Cookies and Embedded Players</h4>
 	<p>This Website does not set any Cookies and does not use any analytics service.</p>
 	<p>
-		When You close the introduction message, this choice is remembered in Your browser's local
-		storage. It contains no Personal Data and is never sent to Us.
+		When You close the introduction message or switch Autoplay on or off, this choice is remembered
+		in Your browser's local storage. It contains no Personal Data and is never sent to Us.
 	</p>
 	<p>
 		Tracks are played by the embedded players of YouTube (Google) and SoundCloud, and thumbnails are
@@ -110,7 +114,7 @@
 		Cookies. We have no control over their practices: please review their privacy policies.
 	</p>
 
-	<h2>Use of Your Personal Data</h2>
+	<h3>Use of Your Personal Data</h3>
 	<p>We may use Personal Data for the following purposes:</p>
 	<ul>
 		<li>
@@ -122,29 +126,29 @@
 		</li>
 	</ul>
 
-	<h2>Retention of Your Personal Data</h2>
+	<h3>Retention of Your Personal Data</h3>
 	<p>
 		We will retain Your Personal Data, including Usage Data, only for as long as is necessary for
 		the purposes set out in this Privacy Policy or to comply with Our legal obligations.
 	</p>
 
-	<h2>Transfer of Your Personal Data</h2>
+	<h3>Transfer of Your Personal Data</h3>
 	<p>
 		The third parties that provide the embedded players and thumbnails may process data outside Your
 		country, including in the United States.
 	</p>
 
-	<h2>Disclosure of Your Personal Data</h2>
+	<h3>Disclosure of Your Personal Data</h3>
 	<p>We never sell Your Personal Data or share it for marketing purposes.</p>
-	<h3>Hosting</h3>
+	<h4>Hosting</h4>
 	<p>Your Personal Data may be processed by the hosting provider of the Service.</p>
-	<h3>Law enforcement</h3>
+	<h4>Law enforcement</h4>
 	<p>
 		We may disclose Your Personal Data if required to do so by law or in response to valid requests
 		by public authorities (e.g. a court or a government agency).
 	</p>
 
-	<h2>Security of Your Personal Data</h2>
+	<h3>Security of Your Personal Data</h3>
 	<p>
 		The security of Your Personal Data is important to Us, but remember that no method of
 		transmission over the Internet, or method of electronic storage is 100% secure. While We strive
@@ -152,13 +156,13 @@
 		security.
 	</p>
 
-	<h1>Children's Privacy</h1>
+	<h2>Children's Privacy</h2>
 	<p>
 		The Service does not ask anyone, including children, for personal information. If You are a
 		parent or guardian and You believe that Your child has sent Us Personal Data, please contact Us.
 	</p>
 
-	<h1>Links to Other Websites</h1>
+	<h2>Links to Other Websites</h2>
 	<p>
 		Our Service may contain links to other websites that are not operated by Us. If You click on a
 		third party link, You will be directed to that third party's site. We strongly advise You to
@@ -169,7 +173,7 @@
 		practices of any third party sites or services.
 	</p>
 
-	<h1>Changes to this Privacy Policy</h1>
+	<h2>Changes to this Privacy Policy</h2>
 	<p>
 		We may update Our Privacy Policy from time to time. Changes are posted on this page, and the
 		"Last updated" date at the top of this Privacy Policy is updated.
@@ -179,7 +183,7 @@
 		Privacy Policy are effective when they are posted on this page.
 	</p>
 
-	<h1>Contact Us</h1>
+	<h2>Contact Us</h2>
 	<p>If You have any questions about this Privacy Policy, You can contact Us:</p>
 	<ul>
 		<li>

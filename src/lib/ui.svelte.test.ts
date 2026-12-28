@@ -2,12 +2,12 @@ import { expect, it } from 'vitest';
 import { Ui } from './ui.svelte.ts';
 
 it.each([
-	['menu', 'toggleMenu'],
-	['details', 'toggleDetails']
+	['details', 'toggleDetails'],
+	['filters', 'toggleFilters']
 ] as const)('opens and closes %s alone', (panel, toggle) => {
 	const ui = new Ui();
-	const closed = { menu: false, details: false };
-	const state = () => ({ menu: ui.menu, details: ui.details });
+	const closed = { details: false, filters: false, autoplay: true };
+	const state = () => ({ details: ui.details, filters: ui.filters, autoplay: ui.autoplay });
 
 	expect(state()).toEqual(closed);
 	ui[toggle]();

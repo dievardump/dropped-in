@@ -13,5 +13,5 @@ export function loadScript(src: string): Promise<void> {
 	});
 }
 
-/** An unavailable track stays on screen this long before the next one starts. */
-export const SKIP_DELAY = 1_000;
+/** An unavailable track stays on screen this long, with a way to stay on it, before the next one starts. */
+export const SKIP_DELAY = 5_000;

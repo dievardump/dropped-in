@@ -15,7 +15,6 @@
 <a
 	class="track"
 	href={resolve('/(archive)/track/[track_id]', { track_id: String(track.id) })}
-	title={track.title}
 	aria-current={active ? 'true' : undefined}
 	data-active={active ? 'active' : undefined}
 >
@@ -25,7 +24,7 @@
 		{/if}
 	</span>
 	<span class="track__body">
-		<span class="track__title">{track.title}</span>
+		<span class="track__title">{track.title ?? 'Untitled track'}</span>
 		<span class="track__infos">
 			<span>posted {track.count} time{(track.count ?? 0) > 1 ? 's' : ''}</span>
 			<span>{index + 1}/{total}</span>
@@ -39,7 +38,7 @@
 		align-items: center;
 		gap: 12px;
 		padding: 8px 12px;
-		color: #b3b3b3;
+		color: var(--alpha);
 		text-decoration: none;
 		transition: background-color 0.2s;
 	}
@@ -49,7 +48,7 @@
 	}
 
 	.track[data-active] {
-		background-color: rgba(36, 159, 137, 0.2);
+		background-color: rgba(47, 191, 165, 0.16);
 		box-shadow: inset 3px 0 0 var(--green);
 	}
 
@@ -79,11 +78,7 @@
 	}
 
 	.track__title {
-		display: -webkit-box;
-		overflow: hidden;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
+		display: block;
 		overflow-wrap: anywhere;
 		color: #f1f1f1;
 		font-size: 1.4rem;
@@ -109,6 +104,13 @@
 	@media (max-width: 420px) {
 		.track__image {
 			flex-basis: 96px;
+		}
+	}
+
+	/* Backgrounds and shadows are not drawn there */
+	@media (forced-colors: active) {
+		.track[data-active] {
+			border-left: 6px solid Highlight;
 		}
 	}
 

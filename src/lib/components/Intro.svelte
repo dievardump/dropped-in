@@ -96,7 +96,9 @@
 	}
 
 	a {
-		padding: 9px 0;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 		font-size: 1.4rem;
 		color: #4cc9b2;
 	}
@@ -106,7 +108,7 @@
 	}
 
 	button {
-		min-height: 40px;
+		min-height: 44px;
 		padding: 0 24px;
 		border: 0;
 		border-radius: 999px;
@@ -118,7 +120,7 @@
 
 	button:hover {
 		border: 0;
-		background-color: #2fb89f;
+		background-color: #4cc9b2;
 		color: var(--gray);
 	}
 

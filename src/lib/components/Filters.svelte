@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import { getTrackList } from '#lib/context.ts';
+	import type { Attachment } from 'svelte/attachments';
+	import { getTrackList, getUi } from '#lib/context.ts';
 	import { datePart } from '#lib/format.ts';
 	import { MAX_SEARCH_LENGTH } from '#lib/search-params.ts';
 	import type { Filters, SiteConfig } from '#lib/types.ts';
@@ -17,19 +18,29 @@
 	];
 
 	const list = getTrackList();
+	const ui = getUi();
 
 	const minDate = $derived(datePart(config.firstPostedAt));
 	const maxDate = $derived(datePart(config.lastPostedAt));
+	// Derived, to change only when that date does.
+	const dateAfter = $derived(list.filters.date_after);
+	const dateBefore = $derived(list.filters.date_before);
 
 	/** What is typed, which can be ahead of the applied filters. */
 	let search = $state(untrack(() => list.filters.search_text));
-	let showDates = $state(false);
+	let errors = $state({ date_after: '', date_before: '' });
 
-	const hasDates = $derived(list.filters.date_after !== '' || list.filters.date_before !== '');
-	const canClear = $derived(hasDates || list.filters.facebook_page !== '' || search !== '');
+	/** Shown on the button, as closed filters are easily forgotten. */
+	const active = $derived(
+		[list.filters.facebook_page, list.filters.date_after, list.filters.date_before].filter(Boolean)
+			.length
+	);
+	const hasErrors = $derived(errors.date_after !== '' || errors.date_before !== '');
+	const canClear = $derived(active > 0 || search !== '' || hasErrors);
 
 	let searchInput: HTMLInputElement;
 	let allChip: HTMLButtonElement;
+	let dates: HTMLElement;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	onDestroy(() => clearTimeout(timer));
 
@@ -65,39 +76,56 @@
 		if (sort) apply({ order: sort.order, order_type: sort.order_type });
 	}
 
+	/** A date being typed is invalid for a while: this only complains once it is left like that. */
+	function checkDate(input: HTMLInputElement, name: 'date_after' | 'date_before'): void {
+		errors[name] = input.validity.valid
+			? ''
+			: `Enter a full date, from ${input.min} to ${input.max} (year-month-day).`;
+		if (input.validity.valid) apply({ [name]: input.value });
+	}
+
 	function clearAll(): void {
 		search = '';
+		errors = { date_after: '', date_before: '' };
+		// An invalid date was never applied: only the field knows about it.
+		for (const input of dates.querySelectorAll('input')) input.value = '';
 		apply({ facebook_page: '', date_after: '', date_before: '' });
 		// The button that was clicked disappears.
 		allChip.focus();
 	}
+
+	const applied = {
+		date_after: () => dateAfter,
+		date_before: () => dateBefore
+	};
+
+	const showApplied =
+		(name: 'date_after' | 'date_before'): Attachment<HTMLInputElement> =>
+		(input) => {
+			input.value = applied[name]();
+		};
 </script>
 
-{#snippet dateInput(
-	name: 'date_after' | 'date_before',
-	text: string,
-	label: string,
-	min: string,
-	max: string
-)}
-	<label class="date">
-		{text}
-		<!-- A date being typed is invalid for a while. Left like that, it goes back to the applied one -->
+<!-- `value` would be written again with every other attribute, erasing a date being corrected -->
+{#snippet dateInput(name: 'date_after' | 'date_before', label: string, min: string, max: string)}
+	<div class="field">
+		<label for={name}>{label}</label>
 		<input
 			type="date"
+			id={name}
 			{name}
-			aria-label={label}
-			value={list.filters[name]}
+			{@attach showApplied(name)}
 			{min}
 			{max}
+			aria-invalid={errors[name] !== ''}
+			aria-describedby="{name}-error"
 			onchange={({ currentTarget }) => {
-				if (currentTarget.validity.valid) apply({ [name]: currentTarget.value });
+				if (currentTarget.validity.valid) checkDate(currentTarget, name);
 			}}
-			onblur={({ currentTarget }) => {
-				if (!currentTarget.validity.valid) currentTarget.value = list.filters[name];
-			}}
+			onblur={({ currentTarget }) => checkDate(currentTarget, name)}
 		/>
-	</label>
+		<p class="field__error" id="{name}-error" role="status">{errors[name]}</p>
+	</div>
 {/snippet}
 
 <div class="filters">
@@ -110,7 +138,7 @@
 			<input
 				type="search"
 				name="search_text"
-				aria-label="Search tracks"
+				aria-label="Search tracks or posts"
 				placeholder="Search tracks or posts"
 				autocomplete="off"
 				enterkeyhint="search"
@@ -127,110 +155,119 @@
 				</button>
 			{/if}
 		</form>
-		<div class="sort">
-			<select
-				aria-label="Sort"
-				autocomplete="off"
-				value="{list.filters.order}:{list.filters.order_type}"
-				onchange={({ currentTarget }) => sortBy(currentTarget.value)}
-			>
-				{#each SORTS as { label, order, order_type } (label)}
-					<option value="{order}:{order_type}">{label}</option>
-				{/each}
-			</select>
+		<button
+			type="button"
+			class={['chip', 'toggle', { open: ui.filters }]}
+			aria-expanded={ui.filters}
+			aria-controls="filters-panel"
+			onclick={ui.toggleFilters}
+		>
+			Filters
+			{#if active > 0}
+				<span class="toggle__count">{active}<span class="visually-hidden"> active</span></span>
+			{/if}
 			<svg viewBox="0 0 24 24" aria-hidden="true">
 				<path d="M6 9l6 6 6-6" />
 			</svg>
-		</div>
+		</button>
 	</div>
 
-	<div class="chips" role="group" aria-label="Filters">
-		<button
-			type="button"
-			class={['chip', { active: list.filters.facebook_page === '' }]}
-			aria-pressed={list.filters.facebook_page === ''}
-			bind:this={allChip}
-			onclick={() => apply({ facebook_page: '' })}
-		>
-			All
-		</button>
-		{#each Object.values(config.pages) as page (page.id)}
+	<div class="panel" id="filters-panel" hidden={!ui.filters}>
+		<div class="filters__row">
+			<label class="sort">
+				Sort by
+				<span class="sort__select">
+					<select
+						autocomplete="off"
+						value="{list.filters.order}:{list.filters.order_type}"
+						onchange={({ currentTarget }) => sortBy(currentTarget.value)}
+					>
+						{#each SORTS as { label, order, order_type } (label)}
+							<option value="{order}:{order_type}">{label}</option>
+						{/each}
+					</select>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M6 9l6 6 6-6" />
+					</svg>
+				</span>
+			</label>
+			{#if canClear}
+				<button type="button" class="chip chip--clear" onclick={clearAll}>Clear</button>
+			{/if}
+		</div>
+
+		<div class="chips" role="group" aria-label="Facebook page">
 			<button
 				type="button"
-				class={['chip', { active: list.filters.facebook_page === page.slug }]}
-				aria-pressed={list.filters.facebook_page === page.slug}
-				onclick={() => apply({ facebook_page: page.slug })}
+				class={['chip', { active: list.filters.facebook_page === '' }]}
+				aria-pressed={list.filters.facebook_page === ''}
+				bind:this={allChip}
+				onclick={() => apply({ facebook_page: '' })}
 			>
-				{page.name}
+				All
 			</button>
-		{/each}
-		<button
-			type="button"
-			class={['chip', 'chip--dates', { active: hasDates, open: showDates }]}
-			aria-expanded={showDates}
-			aria-controls="filter-dates"
-			onclick={() => (showDates = !showDates)}
-		>
-			Dates
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				<path d="M6 9l6 6 6-6" />
-			</svg>
-		</button>
-		{#if canClear}
-			<button type="button" class="chip chip--clear" onclick={clearAll}>Clear</button>
-		{/if}
-	</div>
+			{#each Object.values(config.pages) as page (page.id)}
+				<button
+					type="button"
+					class={['chip', { active: list.filters.facebook_page === page.slug }]}
+					aria-pressed={list.filters.facebook_page === page.slug}
+					onclick={() => apply({ facebook_page: page.slug })}
+				>
+					{page.name}
+				</button>
+			{/each}
+		</div>
 
-	<div class="dates" id="filter-dates" hidden={!showDates}>
-		{@render dateInput(
-			'date_after',
-			'After',
-			'Posted after',
-			minDate,
-			list.filters.date_before || maxDate
-		)}
-		{@render dateInput(
-			'date_before',
-			'Before',
-			'Posted before',
-			list.filters.date_after || minDate,
-			maxDate
-		)}
+		<div class="dates" bind:this={dates}>
+			{@render dateInput(
+				'date_after',
+				'Posted after',
+				minDate,
+				list.filters.date_before || maxDate
+			)}
+			{@render dateInput(
+				'date_before',
+				'Posted before',
+				list.filters.date_after || minDate,
+				maxDate
+			)}
+		</div>
 	</div>
 </div>
 
 <style>
 	.filters {
 		flex: 0 0 auto;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		padding: 12px 12px 10px;
+		padding: 8px 12px 0;
 		color-scheme: dark;
 	}
 
-	.filters__row {
+	.panel:not([hidden]) {
 		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding-top: 8px;
+	}
+
+	/* With large text, the controls go on separate lines */
+	.filters__row,
+	.chips,
+	.dates {
+		display: flex;
+		flex-wrap: wrap;
 		gap: 8px;
 	}
 
-	.search,
-	.sort {
+	.search {
+		flex: 1 1 16rem;
 		position: relative;
 		display: flex;
 		align-items: center;
-	}
-
-	.search {
-		flex: 1 1 0;
 		min-width: 0;
 	}
 
-	.sort {
-		flex: 0 0 auto;
-	}
-
 	svg {
+		flex: 0 0 auto;
 		width: 18px;
 		height: 18px;
 		fill: none;
@@ -244,23 +281,25 @@
 	.sort svg {
 		position: absolute;
 		pointer-events: none;
-		color: #b3b3b3;
+		color: var(--alpha);
 	}
 
 	.search__icon {
-		left: 12px;
+		left: 14px;
 	}
 
 	.sort svg {
-		right: 10px;
+		top: 50%;
+		right: 12px;
 		width: 16px;
 		height: 16px;
+		transform: translateY(-50%);
 	}
 
 	input,
 	select {
-		height: 40px;
-		border: 0;
+		min-height: 44px;
+		border: 1px solid var(--line);
 		border-radius: 999px;
 		background-color: rgba(255, 255, 255, 0.08);
 		color: var(--white);
@@ -275,7 +314,7 @@
 	/* Not smaller than 16px: iOS would zoom in */
 	.search input {
 		width: 100%;
-		padding: 0 38px 0 38px;
+		padding: 0 44px 0 40px;
 		font-size: 1.6rem;
 		text-overflow: ellipsis;
 		appearance: none;
@@ -283,7 +322,7 @@
 
 	.search input::placeholder {
 		font-size: 1.4rem;
-		color: #b3b3b3;
+		color: var(--alpha);
 		opacity: 1;
 	}
 
@@ -294,17 +333,17 @@
 	.search__clear,
 	.search__clear:hover {
 		position: absolute;
-		right: 2px;
+		right: 0;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 36px;
-		height: 36px;
+		width: 44px;
+		height: 44px;
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
 		background: none;
-		color: #b3b3b3;
+		color: var(--alpha);
 		transition: color 0.2s;
 	}
 
@@ -312,9 +351,22 @@
 		color: var(--white);
 	}
 
+	.sort {
+		flex: 1 1 auto;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 10px;
+		font-size: 1.3rem;
+	}
+
+	.sort__select {
+		position: relative;
+	}
+
 	select {
 		appearance: none;
-		padding: 0 30px 0 14px;
+		padding: 0 34px 0 16px;
 		font: 400 1.4rem / 1.2 sans-serif;
 		cursor: pointer;
 	}
@@ -325,30 +377,23 @@
 		color: var(--white);
 	}
 
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-
 	.chip {
 		flex: 0 0 auto;
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		height: 32px;
-		padding: 0 14px;
-		border: 0;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0 16px;
+		border: 1px solid transparent;
 		border-radius: 999px;
 		background-color: rgba(255, 255, 255, 0.08);
 		color: #e8e8e8;
-		font: 500 1.3rem / 1 sans-serif;
-		white-space: nowrap;
+		font: 500 1.4rem / 1.2 sans-serif;
 		transition: background-color 0.2s;
 	}
 
 	.chip:hover {
-		border: 0;
+		border-color: transparent;
 		background-color: rgba(255, 255, 255, 0.12);
 		color: var(--white);
 	}
@@ -360,17 +405,29 @@
 		font-weight: 700;
 	}
 
-	.chip--dates {
-		padding-right: 10px;
+	.toggle {
+		padding-right: 12px;
 	}
 
-	.chip--dates svg {
-		width: 14px;
-		height: 14px;
+	.toggle__count {
+		min-width: 2rem;
+		padding: 0 0.5rem;
+		border-radius: 999px;
+		background-color: var(--green);
+		color: var(--gray);
+		font-size: 1.3rem;
+		font-weight: 700;
+		line-height: 2rem;
+		text-align: center;
+	}
+
+	.toggle svg {
+		width: 16px;
+		height: 16px;
 		transition: transform 0.2s;
 	}
 
-	.chip--dates.open svg {
+	.toggle.open svg {
 		transform: rotate(180deg);
 	}
 
@@ -381,25 +438,28 @@
 		padding: 0 8px;
 	}
 
-	.dates {
-		display: flex;
-		gap: 8px;
-	}
-
-	.date {
-		flex: 1 1 0;
+	.field {
+		flex: 1 1 14rem;
 		min-width: 0;
-		font-size: 1.2rem;
+		font-size: 1.3rem;
 		line-height: 1.6;
-		color: #b3b3b3;
 	}
 
-	.date input {
+	.field input {
 		display: block;
 		width: 100%;
 		min-width: 0;
 		padding: 0 12px;
-		font-size: 1.4rem;
+		font-size: 1.6rem;
+	}
+
+	.field input[aria-invalid='true'] {
+		border: 2px solid #ffb4a8;
+	}
+
+	.field__error {
+		margin: 0;
+		color: #ffb4a8;
 	}
 
 	input:focus-visible,
@@ -414,44 +474,12 @@
 		box-shadow: 0 0 0 2px var(--white);
 	}
 
-	@media (max-width: 840px) {
-		.filters {
-			gap: 8px;
-			padding: 8px 0 6px;
-		}
-
-		.filters__row,
-		.dates {
-			padding: 0 10px;
-		}
-
-		/* One row that scrolls. The vertical padding keeps the focus ring visible */
-		.chips {
-			flex-wrap: nowrap;
-			overflow-x: auto;
-			padding: 2px 10px;
-			scrollbar-width: none;
-		}
-
-		/* Stays in view at the end of the row, over the chips that scroll under it */
-		.chip--clear,
-		.chip--clear:hover {
-			position: sticky;
-			right: -10px;
-			padding: 0 12px;
-			border-radius: 0;
-			background-color: var(--gray);
-			box-shadow: -8px 0 8px var(--gray);
-		}
-
-		.date input {
-			font-size: 1.6rem;
-		}
-	}
-
-	@media (max-width: 400px) {
-		.date input {
-			padding: 0 8px;
+	/* Backgrounds are not drawn there */
+	@media (forced-colors: active) {
+		.chip.active {
+			forced-color-adjust: none;
+			background-color: Highlight;
+			color: HighlightText;
 		}
 	}
 
@@ -459,7 +487,7 @@
 		input,
 		select,
 		button,
-		.chip--dates svg {
+		.toggle svg {
 			transition: none;
 		}
 	}

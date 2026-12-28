@@ -4,10 +4,15 @@
 	let { error }: ErrorProps = $props();
 </script>
 
-<p>{error.message}</p>
+<svelte:head>
+	<title>{error.message} - drOpped-iN</title>
+</svelte:head>
+
+<h1>{error.message}</h1>
 
 <style>
-	p {
+	h1 {
+		margin: 30px 20px;
 		text-align: center;
 	}
 </style>

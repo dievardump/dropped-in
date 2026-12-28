@@ -21,13 +21,21 @@
 	});
 </script>
 
+<svelte:head>
+	<title>drOpped-iN - Klubnacht's tracklist</title>
+</svelte:head>
+
+<h1 class="visually-hidden">Tracks played at Berghain and Panorama Bar</h1>
 {#if first}
 	<TrackCover track={first} />
+	<h2 class="track-title">{first.title ?? 'Untitled track'}</h2>
 	{#await fullTrack then track}
 		{#if track}
-			<TrackInfos {track} pages={data.config.pages} />
+			<TrackInfos {track} pages={data.config.pages} level={3} />
 		{:else}
-			<p class={{ visible: ui.details }}>The posts of this track could not be loaded.</p>
+			<p role="alert" class={{ visible: ui.details }}>
+				The posts of this track could not be loaded.
+			</p>
 		{/if}
 	{/await}
 {/if}

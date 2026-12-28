@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Attachment } from 'svelte/attachments';
 	import { resolve } from '$app/paths';
+	import { rememberAutoplay } from '#lib/autoplay.ts';
 	import { getTrackList, getUi } from '#lib/context.ts';
 	import type { SiteConfig } from '#lib/types.ts';
 	import Filters from './Filters.svelte';
@@ -53,6 +54,7 @@
 				>
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
 					<span class="arrow__label">previous</span>
+					<span class="visually-hidden">track: {neighbours.previous.title}</span>
 				</a>
 			{/if}
 			<button type="button" class="pill details" onclick={ui.toggleDetails}>
@@ -64,6 +66,7 @@
 					href={resolve('/(archive)/track/[track_id]', { track_id: String(neighbours.next.id) })}
 				>
 					<span class="arrow__label">next</span>
+					<span class="visually-hidden">track: {neighbours.next.title}</span>
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
 				</a>
 			{/if}
@@ -71,16 +74,37 @@
 	{/if}
 	<div class="list__body">
 		<Filters {config} />
+		<!-- Read by screen readers. Always there: they only announce changes in a region they already know -->
+		<p class="visually-hidden" role="status">
+			{#if list.fetching}
+				Fetching more tracks
+			{:else if list.total > 0}
+				{list.total} track{list.total > 1 ? 's' : ''} found, {list.tracks.length} loaded
+			{:else}
+				No track found
+			{/if}
+		</p>
 		<!-- Not list.loaded: on the server it keeps the value read before the first page was there -->
 		{#if list.page > 0}
-			<header role="status">
-				{#if list.total > 0}
-					<strong>{list.total}</strong> track{list.total > 1 ? 's' : ''}
-				{:else}
-					<strong>No track found</strong>
-					<p>Try other words, or fewer filters.</p>
-				{/if}
-			</header>
+			<div class="summary">
+				<div>
+					{#if list.total > 0}
+						<strong>{list.total}</strong> track{list.total > 1 ? 's' : ''}
+					{:else}
+						<strong>No track found</strong>
+						<p>Try other words, or fewer filters.</p>
+					{/if}
+				</div>
+				<label class="autoplay">
+					Autoplay
+					<input
+						type="checkbox"
+						role="switch"
+						bind:checked={ui.autoplay}
+						onchange={() => rememberAutoplay(ui.autoplay)}
+					/>
+				</label>
+			</div>
 			<ul class="list__elements" {@attach startAtTheTop}>
 				{#each list.tracks as item, index (item.id)}
 					<li class="list__element">
@@ -95,13 +119,13 @@
 						onclick={() => void list.loadNext()}
 						{@attach loadWhenVisible}
 					>
-						next
+						load more tracks
 					</button>
 				</li>
 			</ul>
 		{/if}
 		{#if list.fetching}
-			<div class="fetching">fetching more tracks...</div>
+			<div class="fetching" aria-hidden="true">fetching more tracks...</div>
 		{:else if list.error}
 			<div class="error" role="alert">
 				<span>
@@ -131,9 +155,9 @@
 		flex-direction: column;
 	}
 
-	/* 41px, plus the border of .section-list: all that is left on mobile while details are open */
+	/* 53px, plus the border of .section-list: all that is left on mobile while details are open */
 	.track-infos__toggle {
-		flex: 0 0 41px;
+		flex: 0 0 53px;
 		position: relative;
 		display: flex;
 		align-items: center;
@@ -148,9 +172,9 @@
 		align-items: center;
 		justify-content: center;
 		gap: 4px;
-		height: 36px;
+		min-height: 44px;
 		padding: 0 14px;
-		border: 0;
+		border: 1px solid transparent;
 		border-radius: 999px;
 		background-color: rgba(255, 255, 255, 0.08);
 		color: #e8e8e8;
@@ -186,7 +210,7 @@
 		top: 50%;
 		z-index: 1;
 		gap: 0;
-		padding: 0 10px;
+		padding: 0 13px;
 		transform: translateY(-50%);
 	}
 
@@ -215,7 +239,7 @@
 	}
 
 	.arrow:focus-visible .arrow__label {
-		max-width: 80px;
+		max-width: 9em;
 		margin: 0 4px;
 		opacity: 1;
 	}
@@ -228,7 +252,7 @@
 		}
 
 		.arrow:hover .arrow__label {
-			max-width: 80px;
+			max-width: 9em;
 			margin: 0 4px;
 			opacity: 1;
 		}
@@ -238,22 +262,66 @@
 		display: none;
 	}
 
-	header {
+	.summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
 		flex: 0 0 auto;
-		padding: 0 12px 8px;
+		padding: 0 12px;
 		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-		color: #b3b3b3;
+		color: var(--alpha);
 		font-size: 1.3rem;
 		line-height: 1.4;
 	}
 
-	header strong {
+	.summary strong {
 		color: #f1f1f1;
 		font-weight: 600;
 	}
 
-	header p {
+	.summary p {
 		margin: 4px 0 0;
+	}
+
+	.autoplay {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		cursor: pointer;
+	}
+
+	/* Borders and not backgrounds, which are not drawn in forced colours */
+	.autoplay input {
+		appearance: none;
+		flex: 0 0 auto;
+		width: 38px;
+		height: 22px;
+		margin: 0;
+		padding: 3px;
+		border: 2px solid var(--line);
+		border-radius: 999px;
+		cursor: pointer;
+	}
+
+	.autoplay input::before {
+		content: '';
+		display: block;
+		width: 0;
+		border: 6px solid var(--alpha);
+		border-radius: 50%;
+		transition: transform 0.2s;
+	}
+
+	.autoplay input:checked {
+		border-color: var(--green);
+		background-color: var(--green);
+	}
+
+	.autoplay input:checked::before {
+		border-color: var(--gray);
+		transform: translateX(16px);
 	}
 
 	.list__elements {
@@ -326,10 +394,6 @@
 			display: inline-flex;
 		}
 
-		header {
-			padding: 0 10px 6px;
-		}
-
 		.list__body {
 			transition: visibility 0.5s;
 		}
@@ -352,6 +416,7 @@
 		.pill,
 		.pill:hover,
 		.arrow__label,
+		.autoplay input::before,
 		.list__body {
 			transition: none;
 		}

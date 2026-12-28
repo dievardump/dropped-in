@@ -4,7 +4,8 @@
 	let { config }: { config: SiteConfig } = $props();
 </script>
 
-<section class="page-about">
+<div class="page-about">
+	<h1>About</h1>
 	<strong class="sitename">drOpped-iN</strong>
 	lists tracks that have been identified and posted by users on the following facebook pages:
 	<ul>
@@ -46,18 +47,31 @@
 		Last fetch dates from 2017. Since then Facebook changed their API and I can't fetch new data
 		anymore.
 	</p>
-</section>
+</div>
 
 <style>
 	.page-about {
 		padding: 30px;
 		width: 95%;
+		max-width: 80ch;
+		line-height: 1.5;
 		margin: 0 auto;
-		text-align: justify;
 	}
+	h1 {
+		margin-bottom: 16px;
+		font-size: 2.4rem;
+		color: var(--white);
+	}
+
 	ul {
 		margin: 30px 0;
 		padding-left: 10px;
+	}
+
+	li a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 	}
 
 	.ribbon {

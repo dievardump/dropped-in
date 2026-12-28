@@ -6,6 +6,10 @@
 	let { data }: PageProps = $props();
 </script>
 
+<svelte:head>
+	<title>About - drOpped-iN</title>
+</svelte:head>
+
 <SectionContent>
 	<About config={data.config} />
 </SectionContent>

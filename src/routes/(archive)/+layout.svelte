@@ -25,24 +25,34 @@
 </script>
 
 <Intro config={data.config} />
-<section class={['section-list', { small: showDetails }]}>
-	<List config={data.config} {currentId} />
-</section>
+<!-- First, also for the keyboard: the list keeps growing, nothing after it could be reached -->
 <SectionContent big={showDetails}>
 	{@render children()}
 </SectionContent>
+<section
+	id="tracks"
+	tabindex="-1"
+	aria-labelledby="tracks-title"
+	class={['section-list', { small: showDetails }]}
+>
+	<h2 id="tracks-title" class="visually-hidden">List of tracks</h2>
+	<List config={data.config} {currentId} />
+</section>
 
 <style>
 	.section-list {
 		flex: 0 0 420px;
 		min-width: 0;
-		border-right: 1px solid rgba(255, 255, 255, 0.08);
+		border-left: 1px solid rgba(255, 255, 255, 0.08);
 		position: relative;
+	}
+
+	.section-list:focus-visible {
+		outline-offset: -2px;
 	}
 
 	@media (max-width: 840px) {
 		.section-list {
-			order: 2;
 			flex: 1 1 0;
 			border: none;
 			border-top: 1px solid var(--gamma);
@@ -51,13 +61,13 @@
 			transition: max-height 0.5s;
 		}
 
-		/* On a phone held sideways, main scrolls rather than leaving no room for the list */
+		/* On a small screen or with large text, main scrolls rather than leaving no room for the list */
 		.section-list:not(.small) {
-			min-height: 280px;
+			min-height: 34rem;
 		}
 
 		.section-list.small {
-			max-height: 42px;
+			max-height: 54px;
 		}
 	}
 

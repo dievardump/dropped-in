@@ -1,5 +1,5 @@
 import { once } from '../once.ts';
-import { loadScript, SKIP_DELAY } from './script.ts';
+import { loadScript } from './script.ts';
 
 interface SoundCloudWidget {
 	bind(event: string, listener: () => void): void;
@@ -33,16 +33,18 @@ const LOAD_TIMEOUT = 10_000;
 export class SoundCloudController {
 	readonly #container: HTMLElement;
 	readonly #onEnded: () => void;
+	readonly #onUnplayable: () => void;
 	#wanted: string | null = null;
-	#skip: ReturnType<typeof setTimeout> | undefined;
+	#timeout: ReturnType<typeof setTimeout> | undefined;
 
-	constructor(container: HTMLElement, onEnded: () => void) {
+	constructor(container: HTMLElement, onEnded: () => void, onUnplayable: () => void) {
 		this.#container = container;
 		this.#onEnded = onEnded;
+		this.#onUnplayable = onUnplayable;
 	}
 
 	play(trackUrl: string | null): void {
-		clearTimeout(this.#skip);
+		clearTimeout(this.#timeout);
 		this.#wanted = trackUrl;
 		this.#container.replaceChildren();
 		if (trackUrl) void this.#create(trackUrl);
@@ -66,10 +68,6 @@ export class SoundCloudController {
 			iframe.src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(trackUrl)}&auto_play=true`;
 			this.#container.replaceChildren(iframe);
 
-			const skipAfter = (delay: number): void => {
-				clearTimeout(this.#skip);
-				this.#skip = setTimeout(this.#onEnded, delay);
-			};
 			const widget = Widget(iframe);
 			let failed = false;
 			const on = (event: string, listener: () => void): void =>
@@ -78,15 +76,16 @@ export class SoundCloudController {
 					if (iframe.isConnected) listener();
 				});
 
-			skipAfter(LOAD_TIMEOUT);
+			this.#timeout = setTimeout(this.#onUnplayable, LOAD_TIMEOUT);
 			on(Widget.Events.READY, () => {
 				// SoundCloud also says it is ready after an error.
-				if (!failed) clearTimeout(this.#skip);
+				if (!failed) clearTimeout(this.#timeout);
 			});
 			on(Widget.Events.FINISH, this.#onEnded);
 			on(Widget.Events.ERROR, () => {
 				failed = true;
-				skipAfter(SKIP_DELAY);
+				clearTimeout(this.#timeout);
+				this.#onUnplayable();
 			});
 		} catch (error) {
 			console.warn(error);

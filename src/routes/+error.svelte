@@ -5,8 +5,12 @@
 	let { error }: ErrorProps = $props();
 </script>
 
+<svelte:head>
+	<title>{error.message} - drOpped-iN</title>
+</svelte:head>
+
 <section class="section-error">
-	<p>{error.message}</p>
+	<h1>{error.message}</h1>
 	<p><a href={resolve('/(archive)')}>Home</a></p>
 </section>
 

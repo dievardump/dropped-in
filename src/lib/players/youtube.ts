@@ -1,5 +1,5 @@
 import { once } from '../once.ts';
-import { loadScript, SKIP_DELAY } from './script.ts';
+import { loadScript } from './script.ts';
 
 interface YouTubePlayer {
 	playVideo(): void;
@@ -47,21 +47,21 @@ const loadApi = once(async (): Promise<YouTubeApi> => {
 export class YouTubeController {
 	readonly #container: HTMLElement;
 	readonly #onEnded: () => void;
+	readonly #onUnplayable: () => void;
 	#player: YouTubePlayer | null = null;
 	#wanted: string | null = null;
 	#loaded: string | null = null;
 	#ready = false;
 	#creating = false;
 	#destroyed = false;
-	#skip: ReturnType<typeof setTimeout> | undefined;
 
-	constructor(container: HTMLElement, onEnded: () => void) {
+	constructor(container: HTMLElement, onEnded: () => void, onUnplayable: () => void) {
 		this.#container = container;
 		this.#onEnded = onEnded;
+		this.#onUnplayable = onUnplayable;
 	}
 
 	play(videoId: string | null): void {
-		clearTimeout(this.#skip);
 		this.#wanted = videoId;
 		if (this.#ready) this.#sync();
 		else if (videoId && !this.#creating) void this.#create();
@@ -69,7 +69,6 @@ export class YouTubeController {
 
 	destroy(): void {
 		this.#destroyed = true;
-		clearTimeout(this.#skip);
 		this.#player?.destroy();
 	}
 
@@ -96,8 +95,7 @@ export class YouTubeController {
 						if (data === ENDED && this.#wanted) this.#onEnded();
 					},
 					onError: () => {
-						clearTimeout(this.#skip);
-						if (this.#wanted) this.#skip = setTimeout(this.#onEnded, SKIP_DELAY);
+						if (this.#wanted) this.#onUnplayable();
 					}
 				}
 			});
